@@ -1,0 +1,22 @@
+Container Automation Lab Report
+==============================
+
+Host: {{ ansible_hostname }}
+Kernel: {{ ansible_kernel }}
+Architecture: {{ ansible_architecture }}
+Memory MB: {{ ansible_memtotal_mb }}
+
+Kernel command:
+{{ kernel_result.cmd }}
+
+Kernel output:
+{{ kernel_result.stdout }}
+
+Kernel return code:
+{{ kernel_result.rc }}
+
+Docker command result:
+{{ docker_version.stdout | default('Docker unavailable') }}
+
+Running containers:
+{{ docker_ps_result.stdout }}

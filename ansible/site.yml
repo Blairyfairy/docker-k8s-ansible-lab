@@ -1,0 +1,66 @@
+---
+- name: Container and automation inspection
+  hosts: lab
+  gather_facts: true
+
+  vars:
+    report_path: /tmp/container-automation-report.txt
+    commands_to_capture:
+      - "uname -a"
+      - "docker version --format '{{.Server.Version}}'"
+      - "docker ps --format '{{.Names}} {{.Status}}'"
+
+  tasks:
+    - name: Capture kernel information
+      ansible.builtin.command: uname -a
+      register: kernel_result
+      changed_when: false
+
+    - name: Capture Docker and container state
+      ansible.builtin.shell: |
+        set -o pipefail
+        docker ps --format 'table {{.Names}}\t{{.Image}}\t{{.Status}}'
+      args:
+        executable: /bin/sh
+      register: docker_ps_result
+      changed_when: false
+
+    - name: Demonstrate registered data structure
+      ansible.builtin.debug:
+        msg:
+          command: "{{ kernel_result.cmd }}"
+          return_code: "{{ kernel_result.rc }}"
+          stdout: "{{ kernel_result.stdout }}"
+          stderr: "{{ kernel_result.stderr }}"
+
+    - name: Check whether Docker is available
+      ansible.builtin.command: docker --version
+      register: docker_version
+      changed_when: false
+      failed_when: false
+
+    - name: Show Docker availability
+      ansible.builtin.debug:
+        msg: >-
+          Docker command status={{ docker_version.rc }};
+          output={{ docker_version.stdout | default('unavailable') }}
+
+    - name: Collect selected system facts
+      ansible.builtin.debug:
+        msg:
+          hostname: "{{ ansible_hostname }}"
+          kernel: "{{ ansible_kernel }}"
+          architecture: "{{ ansible_architecture }}"
+          memory_mb: "{{ ansible_memtotal_mb }}"
+
+    - name: Render an operational report
+      ansible.builtin.template:
+        src: templates/container-report.j2
+        dest: "{{ report_path }}"
+        mode: "0644"
+      notify: Report generated
+
+  handlers:
+    - name: Report generated
+      ansible.builtin.debug:
+        msg: "Operational report written to {{ report_path }}"

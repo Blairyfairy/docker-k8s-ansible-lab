@@ -1,0 +1,32 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: container-automation-lab
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: container-automation-lab
+  template:
+    metadata:
+      labels:
+        app: container-automation-lab
+    spec:
+      containers:
+        - name: app
+          image: container-automation-lab:1.0
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8080
+          readinessProbe:
+            httpGet:
+              path: /
+              port: 8080
+            initialDelaySeconds: 2
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /
+              port: 8080
+            initialDelaySeconds: 5
+            periodSeconds: 10
